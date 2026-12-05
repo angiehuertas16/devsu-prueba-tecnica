@@ -1,0 +1,80 @@
+services:
+
+  postgres:
+    image: postgres:18
+    container_name: banco-postgres
+    environment:
+      POSTGRES_DB: bancodb
+      POSTGRES_USER: banco_user
+      POSTGRES_PASSWORD: "4u52HKxRBb0z"
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./BaseDatos.sql:/docker-entrypoint-initdb.d/01-BaseDatos.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U banco_user -d bancodb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: banco-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: banco
+      RABBITMQ_DEFAULT_PASS: banco123
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  ms-cliente:
+    image: ms-cliente:1.0.0
+    build: ./ms-cliente
+    container_name: banco-ms-cliente
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/bancodb
+      SPRING_DATASOURCE_USERNAME: banco_user
+      SPRING_DATASOURCE_PASSWORD: "4u52HKxRBb0z"
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: banco
+      SPRING_RABBITMQ_PASSWORD: banco123
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  ms-cuentas:
+    image: ms-cuentas:1.0.0
+    build: ./ms-cuentas
+    container_name: banco-ms-cuentas
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/bancodb
+      SPRING_DATASOURCE_USERNAME: banco_user
+      SPRING_DATASOURCE_PASSWORD: "4u52HKxRBb0z"
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: banco
+      SPRING_RABBITMQ_PASSWORD: banco123
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  rabbitmq_data:

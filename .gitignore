@@ -1,0 +1,20 @@
+# Maven
+**/target/
+*.class
+*.jar
+
+# IDE
+**/.metadata/
+**/.settings/
+**/.project
+**/.classpath
+**/.factorypath
+**/.idea/
+**/.vscode/
+*.iml
+
+# Otros
+*.log
+.env
+*.zip
+*.rar
